@@ -2,10 +2,6 @@
 
 **Project:** iML 26/27, Exercise 1  
 **Date:** 8 November 2026  
-**Status:** Proposed implementation strategy; no experiments described below have been executed by creating this document.  
-**Primary project:** `D:\Mech&Robotics\Sem-3\iML\Ex1\csc-project\csc-project`  
-**Scope:** Strengthen Task 1 through three controlled comparisons, repair the interpretation of rule budgets, and improve the plots. No human study, new model family, or optional Task 2 is required.
-
 ## 1. What we want to establish
 
 Answer these three questions in order:
@@ -419,15 +415,8 @@ If Q1/Q2 contradict the formula's intended behavior, investigate implementation 
 
 Keep full original scatters, baseline correlations, detailed component bars and additional sensitivity plots in the README or backup material. Do not shrink all of them onto five slides.
 
-## 12. What the finished work may conclude
 
-A defensible conclusion, conditional on verified results:
-
-> Controlled examples show exactly when CSC distinguishes models that share raw size or traversal totals. Real-data comparisons show whether those distinctions occur among similarly accurate candidates. Rule-demand profiles describe the distribution of encountered conditions without assuming a universal human capacity. CSC remains a representation-dependent structural proxy; its practical cognitive validity is untested.
-
-If real-data rankings mostly reproduce node count, say so. The improvement is a more precise, falsifiable account of the metric's behavior, not a promise that every new comparison will favor it.
-
-## 13. Final completion checklist
+## 12. Final completion checklist
 
 - [ ] Original CSV, summary, metric version and results remain intact.
 - [ ] Q1 has exact controls, matching functions and verified occupancy-dependent expectations.
