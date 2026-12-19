@@ -1,95 +1,12 @@
 # CSC Implementation Blueprint — iML 26/27, Exercise 1
 
-**Version:** 2.0 — aligned with the supervising professor's `README.md` (8 November 2026)  
-**Project:** iML 26/27 — Exercise 1: Quantifying Interpretability  
-**Status:** Implementation plan, **not** an implementation or a report of completed experiments  
-**Deadline:** **Sunday, 15 November 2026, 23:59**, as specified by the professor  
-**Primary objective:** Complete **Task 1 (1 point)**; attempt **Task 2 (2 optional bonus points)** only after Task 1 works end to end.
 
-> **Source boundary.** The assignment requirements, submission paths, template package structure, and setup commands below come from the professor's supplied `README.md`. The **Cognitive-Structural Complexity (CSC)** formula and experiment design are **our proposed approach**, not instructions or an existing metric supplied by the professor. The actual repository source files (`pyproject.toml`, `.py` interfaces, tests) were **not** supplied with the README; inspect them in the fork before making interface-level assumptions.
 
 ---
 
-## 0. Executive plan — what to build and in what order
-
-**Minimum successful deliverable (Task 1):**
-
-1. Fork the professor's repository; keep it **installable**.
-2. Confirm the existing starter runs: `uv sync --extra dev`, `uv run pytest`, `uv run python scripts/run_experiment.py`.
-3. Replace the example `RelativeNumberOfLeaves` **as the primary metric** with CSC, retaining it as a baseline if useful.
-4. Evaluate multiple decision-tree configurations, a random forest, and a gradient-boosted model on **at least two datasets**.
-5. Save reproducible numeric results to `results/scores.csv`.
-6. Investigate an **explicitly hypothetical**, non-human-validated interpretability boundary. Compare model accuracy and CSC.
-7. Rewrite the **repository's** `README.md` to describe **your** code, exact reproduction commands, and key results.
-8. Commit a **5-minute presentation** as **`presentation/presentation.pdf`** and submit the fork by the deadline.
-
-**Bonus deliverable (Task 2):** Explore associations between dataset meta-features (sample count, feature count, class balance, etc.) and the CSC of models that maintain reasonable predictive performance.
-
-**Priority:** Correctness and a reproducible result across models/datasets > XGBoost support > extensive datasets/hyperparameter searches > visual polish. Three working model families are preferable to four partially implemented ones.
-
 ---
 
-## 1. Understand the professor's repository contract
-
-The professor describes an **installable Python package** with the following starter layout. **Preserve these entry points**; adding helper modules is allowed, but rebuilding the repository from scratch is unnecessary.
-
-```text
-<forked-repository>/
-├── README.md                               # REWRITE before submission
-├── pyproject.toml                          # existing package/dependencies/ruff configuration
-├── iml_interpretability/
-│   ├── data.py                             # dataset container + load_titanic(); extend here
-│   ├── models.py                           # get_models(); extend model variants
-│   ├── metric.py                           # InterpretabilityMetric base + example metric
-│   ├── evaluate.py                         # evaluate(): fit and score combinations
-│   ├── tree_utils.py                       # ADD, if helpful: extraction, path traversal
-│   └── signatures.py                       # ADD, if helpful: canonical split/tree signatures
-├── scripts/
-│   ├── run_experiment.py                   # REQUIRED existing experiment entry point
-│   └── plot_results.py                     # OPTIONAL: regenerate presentation figures
-├── tests/
-│   ├── ...                                 # existing tests, retain and extend
-│   ├── test_csc.py                         # ADD: hand-calculated metric tests
-│   └── test_tree_adapters.py               # ADD: verify extraction/traversal
-├── results/
-│   ├── scores.csv                          # REQUIRED-by-template output location
-│   └── figures/                            # OPTIONAL outputs
-└── presentation/
-    └── presentation.pdf                    # REQUIRED submission artifact
-```
-
-The actual fork may contain additional files (lockfile, `__init__.py`, data cache, etc.). **Do not delete them blindly**. In particular, use the professor's existing `pyproject.toml` rather than replacing it with an unrelated requirements-only project.
-
-### Original commands — run these before editing anything
-
-From the **repository root**:
-
-```bash
-uv sync --extra dev
-uv run pytest
-uv run python scripts/run_experiment.py
-```
-
-The professor also provides a pip alternative on Linux/macOS:
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-pytest
-python scripts/run_experiment.py
-```
-
-On Windows, activate the virtual environment with the appropriate platform-specific command.
-
-**Environment detail (checked against current uv documentation):** `--extra dev` installs a `dev` **optional extra** declared under `[project.optional-dependencies]`. Modern uv also supports a `[dependency-groups]` `dev` group, which is a **different mechanism**. Keep the command from the professor's README **if it works with the supplied `pyproject.toml`**. Do not silently replace it with `--group dev` without inspecting that file. The `uv run` command executes programs in the managed project environment.
-
-**Before coding, inspect these actual files in the fork:** `pyproject.toml`, `data.py`, `models.py`, `metric.py`, `evaluate.py`, `scripts/run_experiment.py`, and existing tests. Record their real function signatures. The README does **not** specify the calling convention of `InterpretabilityMetric` or `evaluate()`, so no implementation guide can reliably invent it.
-
-**Data note:** The starter fetches **Titanic from OpenML** on first execution and caches it under `data/` relative to the working directory. An internet connection may be required on the first run. This is a *starter demonstration*, not a required research dataset. Built-in scikit-learn datasets avoid that first-run dependency.
-
----
-
-## 2. Research question, scope, and claims
+## 1. Research question, scope, and claims
 
 **Research question:** Can a three-component additive structural-complexity score rank the *auditing burden* of individual decision trees and tree ensembles more informatively than maximum depth, total node count, or estimator count alone?
 
@@ -543,155 +460,9 @@ Call this a **performance–complexity operating point**, **not** an empirically
 
 ---
 
-## 11. Optional Task 2 — dataset meta-features and CSC
 
-The professor explicitly labels Task 2 as **2 bonus points**, and the template contains **no existing code for Task 2**. Implement it only after Task 1 is reproducible.
 
-**Candidate dataset meta-features:**
-
-| Meta-feature | Definition / computation |
-|---|---|
-| Sample count | Rows in the original dataset |
-| Raw feature count | Number of original predictors |
-| Encoded feature count | Number of post-preprocessing columns used by trees |
-| Class balance | Majority/minority class ratio (guard against zero counts) |
-| Class count | Number of unique target labels |
-| Feature redundancy | Mean absolute pairwise correlation for numeric inputs (document NaN handling) |
-| Missingness | Fraction of missing feature cells |
-| Synthetic noise | Generator's `flip_y` parameter (known by design) |
-| Synthetic informative dimensions | Generator's `n_informative` parameter (known by design) |
-
-**Recommended bonus experiment:** Use `make_classification` to vary **one parameter at a time** (e.g., feature count or label noise), with fixed `n_samples`, class count, generator seed, and training protocol. Train the same model grid, then compare the **minimum CSC achieving accuracy within `delta` of best validation performance**. This avoids confusing a universally harder dataset with a poorly tuned model.
-
-For descriptive analyses, use scatter plots and Spearman rank correlation. With only a few datasets, do not infer broad causal effects or strong statistical significance. Compare like with like: the same family, similar performance, and consistent preprocessing.
-
-Suggested optional file: `scripts/analyze_meta_features.py`. It should read the existing `results/scores.csv` or a well-documented metadata table, not create a separate irreproducible workflow.
-
----
-
-## 12. Suggested execution milestones aligned to the deadline
-
-The following is a **planning schedule**, not a statement that these actions have been completed.
-
-| Date (2026) | Priority | Definition of done |
-|---|---|---|
-| **Nov 8** | Fork + run baseline + inspect APIs | Existing tests and starter experiment run successfully; source signatures recorded |
-| **Nov 9** | Implement tree adapter + split/full-tree signatures | Hand-calculated stump, constant tree, unbalanced-tree tests pass |
-| **Nov 10** | Implement forest + gradient boosting support | Adapter traversal tests pass; CSC works on all three families |
-| **Nov 11** | Connect `evaluate()` + run Iris/Wisconsin | `results/scores.csv` contains actual CSC components and accuracy |
-| **Nov 12** | Threshold + plots + robustness | `R_5/R_7/R_9`, near-best accuracy rule, and core figures reproducible |
-| **Nov 13** | Optional Task 2 or XGBoost | Bonus synthetic meta-feature analysis **if** Task 1 is complete |
-| **Nov 14** | Rewrite README + build/review presentation | Reproduction commands verified; `presentation/presentation.pdf` prepared |
-| **Nov 15** | Final smoke test + submit **before 23:59** | Fresh environment/test run, code and PDF committed to fork |
-
-**Time-saving fallback:** If the full grid is too large, prioritize two datasets, one seed, several depths, a small forest, and a small gradient-boosted ensemble. Real validated comparisons meet the spirit of Task 1 better than untested XGBoost support.
-
----
-
-## 13. Five-minute presentation outline (required)
-
-Keep the talk to roughly **five substantive slides** (plus an optional references slide), since the professor specifies **five minutes**, not a long seminar.
-
-| Slide | Suggested emphasis | Approx. speaking time |
-|---|---|---:|
-| 1. Problem + definition | Why depth/tree count alone are weak; introduce CSC | 50 s |
-| 2. Formula + intuition | `C_path + C_encoding + C_ensemble`; one small worked example | 70 s |
-| 3. Experimental protocol | Model families, datasets, baselines, seeds, scoring | 45 s |
-| 4. Findings + thresholds | Actual accuracy–CSC results; `R_5/R_7/R_9`; accuracy trade-off | 95 s |
-| 5. Conclusions + limitations | What CSC improves, what remains unvalidated, optional Task 2 | 40 s |
-
-Save the final exported artifact at **`presentation/presentation.pdf`**. Include actual experimental results; hypothetical tables are not a substitute. If Task 2 is done, place its strongest meta-feature plot on the findings slide or a short additional slide, without exceeding five minutes.
-
----
-
-## 14. Rewriting the repository README: required final step
-
-The professor explicitly requires replacing the **template README**. Do this **only after** the experiment is working so its instructions accurately describe your fork. Suggested structure:
-
-```markdown
-# Cognitive-Structural Complexity: iML Exercise 1
-
-## Overview
-Brief research question, which model families are implemented, and what CSC measures.
-
-## Metric
-CSC = mean expected path length + log2(1 + distinct split tests)
-      + log2(distinct full-tree signatures).
-Assumptions: structural proxy, not human-validated.
-
-## Setup
-uv sync --extra dev
-
-## Reproduce
-uv run pytest
-uv run python scripts/run_experiment.py
-# State any further real commands for optional figure generation.
-
-## Datasets and models
-List actual loaders, configurations, seeds, preprocessing, and source/version.
-
-## Results
-Summarize actual observed findings and link results/scores.csv and figures.
-
-## Interpretability boundary
-Define R5/R7/R9 and explain why 7±2 is only heuristic.
-
-## Presentation
-presentation/presentation.pdf
-
-## Limitations and references
-Explain model representation sensitivity and absence of human evaluation.
-```
-
-Avoid claiming that `uv run python scripts/run_experiment.py` regenerates a PDF or extra plots if the actual script does not do so. Include **precise, working** commands corresponding to your completed implementation. Preserve installability and any important existing project/license information.
-
----
-
-## 15. Submission smoke-test and checklist
-
-From a fresh clone or a clean local environment, run the commands **actually supported** by the repository:
-
-```bash
-uv sync --extra dev
-uv run pytest
-uv run python scripts/run_experiment.py
-# If ruff is installed/configured in the fork:
-uv run ruff check .
-uv run ruff format --check .
-```
-
-Then inspect outputs and version-control state:
-
-```bash
-# Confirm the script generated this exact path:
-ls results/scores.csv
-# Confirm the exported presentation is in the required location:
-ls presentation/presentation.pdf
-# Check changed/untracked files before committing:
-git status
-```
-
-**Final review:**
-
-- [ ] The project is a **fork** of the provided repository, not a standalone unrelated package.
-- [ ] Its Python package remains installable and the documented setup works.
-- [ ] `InterpretabilityMetric` integration matches the *actual* template interface.
-- [ ] CSC formula/components in code, README, and slides **agree exactly**.
-- [ ] At least two datasets and several configurations have real recorded results.
-- [ ] Single trees, forests, and gradient-boosted trees are correctly traversed (or unsupported families are candidly excluded).
-- [ ] Stump/constant/duplicate/unbalanced tests and integration tests pass.
-- [ ] `results/scores.csv` is produced by the required experiment entry point.
-- [ ] Predictive quality is compared against CSC, not omitted.
-- [ ] The threshold is an **operational hypothesis**, not a human-validated assertion.
-- [ ] No unsupported LLM-based human-score claim is made.
-- [ ] Task 2, if included, explicitly examines dataset meta-features.
-- [ ] The template `README.md` is rewritten to explain the approach and reproduce results.
-- [ ] **`presentation/presentation.pdf`** contains the actual five-minute presentation.
-- [ ] Code and presentation are committed/submitted by **Nov 15, 2026, 23:59**.
-
----
-
-## 16. Research validity and potential failure modes
+## 11. Research validity and potential failure modes
 
 1. **No validated human simulation:** CSC does not supply a human response model; Miller is motivation only.
 2. **Representation versus function:** Two different ensembles can implement the same predictions. Conversely, adding duplicate boosted trees can change predictions without increasing unique structural signatures.
@@ -708,7 +479,7 @@ If CSC does not outperform TEPL or tree size in interpretive usefulness, that is
 
 ---
 
-## 17. References and up-to-date technical documentation
+## 12. References and up-to-date technical documentation
 
 **Primary assignment source (authoritative for deliverables):** Supervising professor's uploaded `README.md`, titled *iML 26/27 – Exercise 1: Quantifying Interpretability* (provided 8 Nov 2026). The README alone does not contain the actual repository Python interfaces or its dependency definitions.
 
